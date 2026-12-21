@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VORTEX AI — Your AI. Your World.</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="polish.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">✦</span><span>VORTEX <em>AI</em></span></div>
+      <button class="new-chat" id="newChat"><span>＋</span> Новый чат</button>
+      <nav class="nav"><a class="active" href="#"><span>◈</span> Чаты</a><button class="nav-link" id="voiceModeBtn"><span>◉</span> Голосовой режим</button><button class="nav-link" id="screenControlBtn"><span>▣</span> Управление экраном</button><a href="#"><span>⌘</span> Рабочее пространство</a></nav>
+      <div class="history-label">ИСТОРИЯ</div>
+      <div id="history" class="history"><button>Идеи для запуска продукта</button><button>План на неделю</button><button>Анализ документа</button></div>
+      <div class="sidebar-bottom"><button id="settingsBtn"><span>⚙</span> Настройки</button><button class="profile profile-button" id="accountBtn"><div class="avatar">А</div><div><strong id="accountName">Алексей</strong><small id="accountEmail">Личный аккаунт</small></div><span class="dots">•••</span></button></div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div class="crumb">VORTEX AI <span>/</span> Новый чат</div><div class="top-actions"><button class="icon-btn">⌁</button><button class="model-btn">Vortex Core <span>⌄</span></button></div></header>
+      <section class="conversation" id="conversation">
+        <div class="welcome"><div class="orb">✦</div><p class="eyebrow">YOUR AI. YOUR WORLD.</p><h1>Чем займёмся сегодня?</h1><p class="sub">Я помогу разобраться в сложном, создать новое<br/>и автоматизировать рутину.</p></div>
+        <div class="suggestions"><button data-prompt="Помоги мне спланировать запуск нового проекта"><span>✧</span><b>Спланировать проект</b><small>От идеи до результата</small></button><button data-prompt="Проанализируй этот текст и выдели главное"><span>⌁</span><b>Проанализировать</b><small>Найти главное за секунды</small></button><button data-prompt="Придумай креативные идеи для моего бизнеса"><span>◌</span><b>Создать идеи</b><small>Свежий взгляд на задачу</small></button></div>
+      </section>
+      <div class="composer-wrap"><div class="composer"><textarea id="prompt" rows="1" placeholder="Напишите сообщение Vortex..." aria-label="Сообщение"></textarea><div class="composer-tools"><div><button class="round-tool">＋</button><button class="tool-text">Прикрепить</button><button class="round-tool voice" id="voiceBtn">◉</button><button class="tool-text">Голос</button></div><button class="send" id="sendBtn">↑</button></div></div><p class="disclaimer">Vortex AI может ошибаться. Проверяйте важную информацию.</p></div>
+    </main>
+  </div>
+  <dialog id="settingsDialog" class="vortex-dialog"><form method="dialog"><button class="dialog-close" aria-label="Закрыть">×</button><p class="eyebrow">VORTEX AI</p><h2>Настройки</h2><label>Модель<select id="modelSelect"><option>Vortex Core</option><option>Vortex Fast</option><option>Vortex Creative</option></select></label><label>Тема<select id="themeSelect"><option value="dark">Тёмная</option><option value="light">Светлая</option></select></label><label class="switch-row"><input id="memoryToggle" type="checkbox" checked /> Сохранять историю чатов</label><label class="switch-row"><input id="speakToggle" type="checkbox" /> Озвучивать ответы Vortex</label><button type="button" class="danger clear-history" id="clearHistoryBtn">Очистить локальную историю</button><p class="dialog-note">API-ключи хранятся только на сервере Worker.</p></form></dialog>
+  <dialog id="accountDialog" class="vortex-dialog"><form id="accountForm"><button type="button" class="dialog-close" id="accountClose">×</button><p class="eyebrow">VORTEX AI</p><h2>Аккаунт</h2><label>Email<input id="accountEmailInput" type="email" required placeholder="you@example.com" /></label><label>Новый пароль<input id="accountPasswordInput" type="password" required minlength="6" placeholder="Минимум 6 символов" /></label><button class="voice-start" type="submit">Создать аккаунт / Войти</button><p id="accountStatus" class="dialog-note">Придумай отдельный пароль для Vortex. Пароль Google не нужен.</p></form></dialog>
+  <dialog id="voiceDialog" class="vortex-dialog voice-dialog"><form method="dialog"><button class="dialog-close" aria-label="Закрыть">×</button><p class="eyebrow">VORTEX AI</p><h2>Голосовой режим</h2><div class="voice-orb" id="voiceOrb">◉</div><p id="voiceStatus" class="dialog-note">Нажми кнопку и говори.</p><button type="button" class="voice-start" id="voiceStartBtn">Начать слушать</button><button type="button" class="voice-stop" id="stopSpeakingBtn">Остановить речь</button><p class="dialog-note">Распознанный текст появится в поле сообщения и будет отправлен в чат.</p></form></dialog>
+  <dialog id="screenDialog" class="vortex-dialog screen-dialog"><form method="dialog"><button class="dialog-close" aria-label="Закрыть">×</button><p class="eyebrow">VORTEX AI</p><h2>Управление экраном</h2><p class="dialog-note">Покажи экран Vortex для анализа. Передача начинается только после твоего разрешения.</p><video id="screenPreview" autoplay muted playsinline></video><div class="dialog-actions"><button type="button" class="secondary" id="startScreenBtn">Начать показ экрана</button><button type="button" class="secondary" id="analyzeScreenBtn">Что на экране?</button><button type="button" class="danger" id="stopScreenBtn">Остановить</button></div><p id="screenStatus" class="dialog-note">Экран не передаётся.</p></form></dialog>
+  <script src="app.js"></script>
+</body>
+</html>
