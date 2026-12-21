@@ -1,6 +1,11 @@
-name = "vortex-ai-api"
+name = "vortex-ai"
 main = "cloudflare-worker.js"
 compatibility_date = "2026-12-19"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
 
 [observability]
 enabled = true
@@ -8,7 +13,6 @@ enabled = true
 [vars]
 MODELS = "gemini-3.1-flash-lite,gemini-3.8-flash,gemini-3.8-flash-lite"
 
-# После создания базы в Cloudflare вставьте её database_id сюда.
 [[d1_databases]]
 binding = "DB"
 database_name = "vortex-ai-db"
