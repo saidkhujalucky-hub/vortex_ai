@@ -32,7 +32,7 @@ export default {
       const result = await env.DB.prepare('SELECT id, title, created_at, updated_at FROM chats WHERE user_id = ? ORDER BY updated_at DESC LIMIT 50').bind(userId).all();
       return json({ chats: result.results, configured: true }, 200, origin);
     }
-    if (url.pathname !== '/chat' || request.method !== 'POST') return json({ error: 'Use POST /chat or GET /history' }, 404, origin);
+    if (url.pathname !== '/chat' || request.method !== 'POST') { if (request.method === 'GET' && env.ASSETS) return env.ASSETS.fetch(request); return json({ error: 'Use POST /chat or GET /history' }, 404, origin); }
     if (!env.GEMINI_API_KEY) return json({ error: 'GEMINI_API_KEY is not configured' }, 500, origin);
 
     try {
