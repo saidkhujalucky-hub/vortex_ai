@@ -98,7 +98,10 @@ export default {
               .bind(id, email, displayName || email.split('@')[0], salt + ':' + hash).run();
           } catch (_) { return json(request, { error: 'Аккаунт с таким email уже существует. Войди в него.' }, 409); }
           return await createSession(request, env, { id, email, display_name: displayName || email.split('@')[0] });
-        } catch (_) { return json(request, { error: 'Не удалось создать аккаунт.' }, 400); }
+        } catch (error) {
+          console.error('Registration failed:', error?.message || String(error));
+          return json(request, { error: 'Не удалось создать аккаунт.' }, 400);
+        }
       }
       if (url.pathname === '/auth/login' && request.method === 'POST') {
         try {
