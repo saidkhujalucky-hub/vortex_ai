@@ -77,7 +77,11 @@ export default {
     if (url.pathname.startsWith('/auth/')) {
       if (!env.DB) return json(request, { error: 'Database is not configured' }, 503);
       if (url.pathname === '/auth/register' && request.method === 'POST') {
-        if (!(await allowAuthAttempt(request, env, 'register'))) return json(request, { error: 'Слишком много попыток. Попробуй через 15 минут.' }, 429);
+        try {
+          if (!(await allowAuthAttempt(request, env, 'register'))) return json(request, { error: 'Слишком много попыток. Попробуй через 15 минут.' }, 429);
+        } catch (_) {
+          return json(request, { error: 'Сервис авторизации временно недоступен. Попробуй позже.' }, 503);
+        }
         try {
           const body = await request.json();
           const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
@@ -97,11 +101,16 @@ export default {
         } catch (_) { return json(request, { error: 'Не удалось создать аккаунт.' }, 400); }
       }
       if (url.pathname === '/auth/login' && request.method === 'POST') {
-        if (!(await allowAuthAttempt(request, env, 'login'))) return json(request, { error: 'Слишком много попыток. Попробуй через 15 минут.' }, 429);
+        try {
+          if (!(await allowAuthAttempt(request, env, 'login'))) return json(request, { error: 'Слишком много попыток. Попробуй через 15 минут.' }, 429);
+        } catch (_) {
+          return json(request, { error: 'Сервис авторизации временно недоступен. Попробуй позже.' }, 503);
+        }
         try {
           const body = await request.json();
           const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
           const password = typeof body.password === 'string' ? body.password : '';
+          if (password.length > 128) return json(request, { error: 'Неверный email или пароль.' }, 401);
           const user = await env.DB.prepare('SELECT id, email, display_name, password_hash FROM users WHERE email = ?').bind(email).first();
           if (!user || !user.password_hash) return json(request, { error: 'Неверный email или пароль.' }, 401);
           const [salt, stored] = user.password_hash.split(':');
