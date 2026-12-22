@@ -3,7 +3,7 @@ const SESSION_DAYS = 30;
 const PBKDF2_ITERATIONS = 210000;
 
 function corsHeaders(request) {
-  const origin = request.headers.get('Origin') || new URL(request.url).origin;
+  const origin = new URL(request.url).origin;
   return {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Credentials': 'true',
@@ -54,22 +54,39 @@ function sameOrigin(request) {
   const origin = request.headers.get('Origin');
   return !origin || origin === new URL(request.url).origin;
 }
+async function allowAuthAttempt(request, env, action) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const bucketKey = await sha256(action + ':' + ip);
+  const now = Math.floor(Date.now() / 1000);
+  const cutoff = now - 900;
+  await env.DB.prepare(`INSERT INTO auth_rate_limits (bucket_key, window_start, attempts)
+    VALUES (?, ?, 1)
+    ON CONFLICT(bucket_key) DO UPDATE SET
+      attempts = CASE WHEN auth_rate_limits.window_start <= ? THEN 1 ELSE auth_rate_limits.attempts + 1 END,
+      window_start = CASE WHEN auth_rate_limits.window_start <= ? THEN excluded.window_start ELSE auth_rate_limits.window_start END`)
+    .bind(bucketKey, now, cutoff, cutoff).run();
+  const row = await env.DB.prepare('SELECT attempts FROM auth_rate_limits WHERE bucket_key = ?').bind(bucketKey).first();
+  return (row?.attempts || 0) <= 10;
+}
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') return new Response(null, { headers: corsHeaders(request) });
     const url = new URL(request.url);
-    if (!sameOrigin(request) && ['POST', 'DELETE'].includes(request.method)) return json(request, { error: 'Origin not allowed' }, 403);
+    if (!sameOrigin(request)) return json(request, { error: 'Origin not allowed' }, 403);
 
     if (url.pathname.startsWith('/auth/')) {
       if (!env.DB) return json(request, { error: 'Database is not configured' }, 503);
       if (url.pathname === '/auth/register' && request.method === 'POST') {
+        if (!(await allowAuthAttempt(request, env, 'register'))) return json(request, { error: 'Слишком много попыток. Попробуй через 15 минут.' }, 429);
         try {
           const body = await request.json();
           const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
           const password = typeof body.password === 'string' ? body.password : '';
+          const confirmPassword = typeof body.confirmPassword === 'string' ? body.confirmPassword : '';
           const displayName = typeof body.displayName === 'string' ? body.displayName.trim().slice(0, 60) : '';
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(request, { error: 'Укажи корректный email.' }, 400);
           if (password.length < 10 || password.length > 128) return json(request, { error: 'Пароль должен содержать от 10 до 128 символов.' }, 400);
+          if (password !== confirmPassword) return json(request, { error: 'Пароли не совпадают.' }, 400);
           const id = crypto.randomUUID();
           const { salt, hash } = await passwordHash(password);
           try {
@@ -80,6 +97,7 @@ export default {
         } catch (_) { return json(request, { error: 'Не удалось создать аккаунт.' }, 400); }
       }
       if (url.pathname === '/auth/login' && request.method === 'POST') {
+        if (!(await allowAuthAttempt(request, env, 'login'))) return json(request, { error: 'Слишком много попыток. Попробуй через 15 минут.' }, 429);
         try {
           const body = await request.json();
           const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
@@ -87,8 +105,11 @@ export default {
           const user = await env.DB.prepare('SELECT id, email, display_name, password_hash FROM users WHERE email = ?').bind(email).first();
           if (!user || !user.password_hash) return json(request, { error: 'Неверный email или пароль.' }, 401);
           const [salt, stored] = user.password_hash.split(':');
+          if (!salt || !stored || !/^[0-9a-f]{32}$/i.test(salt) || !/^[0-9a-f]{64}$/i.test(stored)) return json(request, { error: 'Неверный email или пароль.' }, 401);
           const calculated = await passwordHash(password, salt);
-          if (calculated.hash !== stored) return json(request, { error: 'Неверный email или пароль.' }, 401);
+          let difference = 0;
+          for (let i = 0; i < stored.length; i++) difference |= calculated.hash.charCodeAt(i) ^ stored.toLowerCase().charCodeAt(i);
+          if (difference !== 0) return json(request, { error: 'Неверный email или пароль.' }, 401);
           return await createSession(request, env, { id: user.id, email: user.email, display_name: user.display_name });
         } catch (_) { return json(request, { error: 'Не удалось выполнить вход.' }, 400); }
       }
