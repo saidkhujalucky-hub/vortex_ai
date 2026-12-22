@@ -45,7 +45,7 @@ async function currentUser(request, env) {
 }
 async function createSession(request, env, user) {
   const token = hex(crypto.getRandomValues(new Uint8Array(32)));
-  const expiresAt = new Date(Date.now() + SESSION_DAYS * 86400000).toISOString();
+  const expiresAt = new Date(Date.now() + SESSION_DAYS * 86400000).toISOString().replace('T', ' ').replace('Z', '');
   await env.DB.prepare('INSERT INTO sessions (id, user_id, token_hash, expires_at) VALUES (?, ?, ?, ?)')
     .bind(crypto.randomUUID(), user.id, await sha256(token), expiresAt).run();
   return json(request, { user }, 200, { 'Set-Cookie': sessionCookie(token, SESSION_DAYS * 86400) });
